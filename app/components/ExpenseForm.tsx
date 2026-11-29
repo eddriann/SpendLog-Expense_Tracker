@@ -1,11 +1,13 @@
+// app/components/ExpenseForm.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { addExpense } from "../actions";
-import { CATEGORIES } from "../../lib/categories";
-import { money, todayInZone } from "../../lib/format";
+import { CATEGORIES, isCategory } from "../../lib/categories";
+import { money, moneyWhole, todayInZone } from "../../lib/format";
 import {
   MAX_AMOUNT,
+  MIN_AMOUNT,
   MAX_DESCRIPTION,
   checkDate,
   checkDescription,
@@ -23,7 +25,7 @@ export default function ExpenseForm() {
     message: string;
     field?: "category" | "date" | "amount" | "description";
   } | null>(null);
-
+  // "Added ₱120.00 to Food & Dining." Shown from 1024px up only, and cleared after a few seconds.
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,7 +34,11 @@ export default function ExpenseForm() {
     return () => clearTimeout(t);
   }, [notice]);
 
+  // Submitted by hand instead of with <form action>: React 19 clears an action form after the
+  // action finishes, even when the action found an error. That wiped everything the person typed.
   const [pending, setPending] = useState(false);
+  // Length of the description as the server counts it, for the counter on large screens.
+  const [descLength, setDescLength] = useState(0);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pending) return;
@@ -44,27 +50,48 @@ export default function ExpenseForm() {
     }
   }
 
+  // From 1024px the browser's built-in pop-up messages are switched off (noValidate below)
+  // so the message above the fields is the only one. Below that, nothing changes.
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const update = () => setDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  const IDS = {
+    amount: "expense-amount",
+    description: "expense-description",
+    category: "expense-category",
+    date: "expense-date",
+  } as const;
+
+  function fail(field: keyof typeof IDS, message: string) {
+    setError({ message, field });
+    if (desktop) document.getElementById(IDS[field])?.focus();
+  }
+
   async function handleAction(formData: FormData) {
     setNotice(null);
-
+    // Same rules as the server, run first, top to bottom. Some phone browsers ignore `max` on
+    // date and number inputs, and from 1024px the browser's own pop-ups are turned off,
+    // so these checks are what show the message.
     const amountCheck = parseAmount(String(formData.get("amount") ?? ""));
-    if (!amountCheck.ok) {
-      setError({ message: amountCheck.error, field: "amount" });
-      return;
-    }
-    const dateError = checkDate(String(formData.get("date") ?? "").trim());
-    if (dateError) {
-      setError({ message: dateError, field: "date" });
-      return;
-    }
+    if (!amountCheck.ok) return fail("amount", amountCheck.error);
 
     const descError = checkDescription(
       cleanDescription(String(formData.get("description") ?? "")),
     );
-    if (descError) {
-      setError({ message: descError, field: "description" });
-      return;
+    if (descError) return fail("description", descError);
+
+    if (!isCategory(String(formData.get("category") ?? ""))) {
+      return fail("category", "Pick a category from the list.");
     }
+
+    const dateError = checkDate(String(formData.get("date") ?? "").trim());
+    if (dateError) return fail("date", dateError);
 
     const result = await addExpense(formData);
     if (result.ok) {
@@ -73,9 +100,12 @@ export default function ExpenseForm() {
         `Added ${money(amountCheck.value)} to ${String(formData.get("category") ?? "")}.`,
       );
       formRef.current?.reset();
+      setDescLength(0);
     } else {
       // Keep what the person typed so they only fix the one field.
       setError({ message: result.error, field: result.field });
+      if (desktop && result.field)
+        document.getElementById(IDS[result.field])?.focus();
     }
   }
 
@@ -83,17 +113,32 @@ export default function ExpenseForm() {
   const dateInvalid = error?.field === "date";
   const amountInvalid = error?.field === "amount";
   const descriptionInvalid = error?.field === "description";
-  const describedBy = error ? "expense-error expense-error-top" : undefined;
+  const describedBy = (field: string) =>
+    error
+      ? `expense-${field}-error expense-error expense-error-top`
+      : undefined;
+  // From 1024px: the message for one field sits right above that field, under its label.
+  const fieldError = (field: "amount" | "description" | "category" | "date") =>
+    error?.field === field ? (
+      <span
+        id={`expense-${field}-error`}
+        role="alert"
+        className="mb-1 hidden text-sm text-[#B3261E] lg:block"
+      >
+        {error.message}
+      </span>
+    ) : null;
   const today = todayInZone().iso;
 
   return (
     <form
       ref={formRef}
       onSubmit={onSubmit}
+      noValidate={desktop}
       className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[8rem_1fr_11rem_9.5rem_auto] lg:grid-cols-1"
     >
       {/* From 1024px the error sits above all the fields. Below that it stays under the button. */}
-      {error && (
+      {error && !error.field && (
         <p
           id="expense-error-top"
           role="alert"
@@ -107,40 +152,52 @@ export default function ExpenseForm() {
         <label htmlFor="expense-amount" className={LABEL}>
           Amount (₱)
         </label>
+        {fieldError("amount")}
         <input
           id="expense-amount"
           type="number"
           name="amount"
           step="0.01"
-          min="0.01"
+          min={MIN_AMOUNT}
           max={MAX_AMOUNT}
           inputMode="decimal"
-          placeholder="0.00"
+          placeholder={MIN_AMOUNT.toFixed(2)}
           required
           aria-invalid={amountInvalid ? true : undefined}
-          aria-describedby={amountInvalid ? describedBy : undefined}
+          aria-describedby={
+            amountInvalid ? describedBy("amount") : "expense-amount-hint"
+          }
           onChange={() => {
             if (amountInvalid) setError(null);
           }}
           className={`${INPUT} aria-invalid:border-[#B3261E] text-lg font-semibold tabular-nums`}
         />
+        <p
+          id="expense-amount-hint"
+          className="mt-1 hidden text-sm text-[#5E6D84] lg:block"
+        >
+          Minimum {moneyWhole(MIN_AMOUNT)}
+        </p>
       </div>
 
       <div>
         <label htmlFor="expense-description" className={LABEL}>
-          What for
+          Description
         </label>
+        {fieldError("description")}
         {/* Below 1024px it behaves like the old one-line input; from 1024px it is a roomier box that wraps. */}
         <textarea
           id="expense-description"
           name="description"
           rows={1}
-          maxLength={MAX_DESCRIPTION}
           placeholder="Lunch, groceries"
           required
           aria-invalid={descriptionInvalid ? true : undefined}
-          aria-describedby={descriptionInvalid ? describedBy : undefined}
-          onChange={() => {
+          aria-describedby={
+            descriptionInvalid ? describedBy("description") : undefined
+          }
+          onChange={(e) => {
+            setDescLength(cleanDescription(e.target.value).length);
             if (descriptionInvalid) setError(null);
           }}
           onKeyDown={(e) => {
@@ -156,19 +213,31 @@ export default function ExpenseForm() {
           }}
           className={`${INPUT} aria-invalid:border-[#B3261E] block resize-none overflow-hidden whitespace-pre lg:h-24 lg:overflow-auto lg:whitespace-pre-wrap`}
         />
+        {descLength > MAX_DESCRIPTION - 40 && (
+          <p
+            className={`mt-1 hidden text-right text-sm tabular-nums lg:block ${
+              descLength > MAX_DESCRIPTION ? "text-[#B3261E]" : "text-[#5E6D84]"
+            }`}
+          >
+            {descLength} / {MAX_DESCRIPTION}
+          </p>
+        )}
       </div>
 
       <div>
         <label htmlFor="expense-category" className={LABEL}>
           Category
         </label>
+        {fieldError("category")}
         <select
           id="expense-category"
           name="category"
           required
           defaultValue=""
           aria-invalid={categoryInvalid ? true : undefined}
-          aria-describedby={categoryInvalid ? describedBy : undefined}
+          aria-describedby={
+            categoryInvalid ? describedBy("category") : undefined
+          }
           onChange={() => {
             if (categoryInvalid) setError(null);
           }}
@@ -189,6 +258,7 @@ export default function ExpenseForm() {
         <label htmlFor="expense-date" className={LABEL}>
           Date
         </label>
+        {fieldError("date")}
         <input
           id="expense-date"
           type="date"
@@ -197,7 +267,7 @@ export default function ExpenseForm() {
           max={today}
           defaultValue={today}
           aria-invalid={dateInvalid ? true : undefined}
-          aria-describedby={dateInvalid ? describedBy : undefined}
+          aria-describedby={dateInvalid ? describedBy("date") : undefined}
           onChange={() => {
             if (dateInvalid) setError(null);
           }}

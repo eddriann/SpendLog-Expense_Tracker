@@ -9,10 +9,11 @@ You log expenses, set a monthly budget, and the home page tells you in plain lan
 - **Budget status at a glance.** A sentence at the top of the page summarizes the month, for example "You're on pace to finish ₱160 under budget." or "At this pace you'll go ₱360 over budget by Nov 30."
 - **Pace chart.** Cumulative spending, a dotted budget line, and a dashed projection to the end of the month.
 - **Monthly budget.** One budget per month. If you haven't set one for the current month, the most recent earlier budget carries over until you save a new one.
-- **Add expenses.** Amount, description, category and date. Categories are limited to a fixed list and validated in the browser and on the server.
-- **Date filter.** Filter the ledger and category breakdown by a date range. The budget section always shows the current month.
+- **Add expenses.** Amount, description (up to 200 characters, in a text area), category and date. Every field is validated in the browser and on the server: categories come from a fixed list, amounts are between ₱20 and ₱1,000,000,000, and dates can't be in the future. Errors appear above the fields on large screens, and what you typed is kept so you only fix the one field.
+- **Date filter.** Filter the ledger and category breakdown by a date range. "From" can't be later than "To"; the filter shows an error and the server ignores such a range. The budget section always shows the current month.
 - **Category breakdown.** Spending per category for the selected range, ranked from highest to lowest.
-- **Ledger.** Recorded expenses grouped by day or viewed in a table, newest first.
+- **Ledger.** Expenses newest first. On large screens (1024px and up) they are grouped by day and paged 7 days at a time with Newer and Older links; phones and tablets show the full list.
+- **Export.** Download one day or one month of expenses as CSV or Excel (.xlsx) from the Export section (large screens). Descriptions that start with `=`, `+`, `-` or `@` are neutralized so spreadsheets don't run them as formulas.
 - **Philippine peso (₱)** throughout, with dates and "this month" calculated in the Asia/Manila time zone.
 
 ## How the pace projection works
@@ -33,36 +34,40 @@ You log expenses, set a monthly budget, and the home page tells you in plain lan
 | ODM       | [Mongoose](https://mongoosejs.com/)                                                |
 | Font      | [Archivo](https://fonts.google.com/specimen/Archivo) via `next/font/google`        |
 | Charts    | Hand-built server-rendered SVG (no chart library)                                  |
+| Export    | CSV (built in) and Excel via ExcelJS                                               |
 
-Data is read directly in Server Components and written through Server Actions, so the app has no separate API routes.
+Data is read directly in Server Components and written through Server Actions. The one API route, `GET /api/export`, builds the downloadable files. Excel files are made with [ExcelJS](https://github.com/exceljs/exceljs).
 
 ## Project structure
 
 ```
 app/
-  layout.tsx                Root layout and global font/metadata setup
   page.tsx                  Home page: loads data, composes the sections
   actions.ts                Server actions: addExpense, setBudget
-  globals.css               Global styles and Tailwind setup
+  api/export/route.ts       GET /api/export: CSV or Excel download
   components/
-    BudgetHero.tsx          Month heading, budget form, status sentence, chart
+    BudgetHero.tsx          Month heading, status sentence, chart
+    BudgetEditor.tsx        Large-screen "Edit budget" link and first-run budget prompt
     PaceChart.tsx           SVG chart: spent, budget and projected lines
     ExpenseForm.tsx         Add-expense form with validation errors
-    DateFilter.tsx          Date range filter (client component)
+    DateFilter.tsx          Date range filter with range check (client component)
     CategoryBars.tsx        Spending per category
-    ExpenseTable.tsx        Ledger table
-    LedgerByDay.tsx         Expenses grouped by day
-  models/
-    Expense.ts              Expense schema
-    Budget.ts               Budget schema
+    ExpenseTable.tsx        Ledger table (phones and tablets)
+    LedgerByDay.tsx         Day-grouped ledger (large screens)
+    LedgerPager.tsx         Newer / Older links for the day-grouped ledger
+    ExportPanel.tsx         Export controls (large screens)
 lib/
   db.ts                     Cached MongoDB connection
   pace.ts                   Budget status logic and sentences
   format.ts                 Currency, dates, time zone helpers
+  validation.ts             Amount, date, description and date-range rules
+  export.ts                 CSV and Excel builders, export query check
   categories.ts             Allowed expense categories
   theme.ts                  Color palette used by the chart
   fonts.ts                  Font setup
-  validation.ts             Input validation schemas and helpers
+models/
+  Expense.ts                Expense schema
+  Budget.ts                 Budget schema
 ```
 
 ## Data model
@@ -72,9 +77,9 @@ lib/
 | Field         | Type   | Notes                                        |
 | ------------- | ------ | -------------------------------------------- |
 | `date`        | string | `YYYY-MM-DD`                                 |
-| `description` | string |                                              |
+| `description` | string | One line, up to 200 characters               |
 | `category`    | string | One of the categories in `lib/categories.ts` |
-| `amount`      | number | Greater than 0                               |
+| `amount`      | number | Between ₱20 and ₱1,000,000,000               |
 | `createdAt`   | Date   | Set automatically                            |
 
 **Budget**
