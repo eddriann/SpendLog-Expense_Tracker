@@ -45,7 +45,9 @@ export default function ExportPanel() {
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         setMessage({
-          text: body?.error ?? "Couldn't export. Try again.",
+          text:
+            body?.error ??
+            `Couldn't export (error ${res.status}). Check the terminal running npm run dev.`,
           bad: true,
         });
         return;
@@ -75,13 +77,13 @@ export default function ExportPanel() {
       aria-labelledby="export-heading"
       className="mt-14 border-t border-[#D5DDD7] pt-6"
     >
-      <h2 id="export-heading" className="text-xl font-semibold">
+      <h2 id="export-heading" className="text-base font-semibold">
         Export
       </h2>
 
       <form
         onSubmit={download}
-        className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3"
+        className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3"
       >
         <div>
           <label htmlFor="export-period" className={LABEL}>

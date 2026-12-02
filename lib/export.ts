@@ -1,5 +1,3 @@
-
-import ExcelJS from "exceljs";
 import { isRealDate } from "./validation";
 
 export type ExportRow = {
@@ -62,7 +60,6 @@ function csvCell(value: string): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** UTF-8 CSV with a byte-order mark, so Excel reads the ₱ sign and accents correctly. */
 export function buildCsv(rows: ExportRow[]): string {
   const lines = [HEADERS.join(",")];
   for (const r of rows) {
@@ -80,6 +77,8 @@ export function buildCsv(rows: ExportRow[]): string {
 
 /** Excel file with real numbers in the Amount column and a total row at the bottom. */
 export async function buildXlsx(rows: ExportRow[]): Promise<Uint8Array> {
+  // Loaded only when an Excel file is requested, so CSV export doesn't depend on it.
+  const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet("Expenses");
   ws.columns = [

@@ -12,7 +12,7 @@ export type ActionResult =
   | { ok: true }
   | { ok: false; error: string; field?: "category" | "date" | "amount" | "description" };
 
-
+/** A form value as trimmed text. Anything that isn't text (a file, a missing field) becomes "". */
 function text(formData: FormData, key: string): string {
   const v = formData.get(key);
   return typeof v === "string" ? v.trim() : "";
@@ -23,7 +23,7 @@ export async function addExpense(formData: FormData): Promise<ActionResult> {
   const description = cleanDescription(text(formData, "description"));
   const category = text(formData, "category");
 
-
+  // Everything is checked here too, so a request that skips the form can't save bad data.
   if (!isCategory(category)) {
     return {
       ok: false,

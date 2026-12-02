@@ -12,6 +12,7 @@ type Props = {
   expenses: Expense[]; // newest first
   filtered: boolean; // a date range is applied
   currentYear: number;
+  todayIso: string; // shown as the word "Today"
 };
 
 type Day = { date: string; total: number; items: Expense[] };
@@ -20,10 +21,11 @@ export default function LedgerByDay({
   expenses,
   filtered,
   currentYear,
+  todayIso,
 }: Props) {
   if (expenses.length === 0) {
     return (
-      <p className="border-t border-[#1C2A43] py-8 text-[#5E6D84]">
+      <p className="border-t border-[#D5DDD7] py-8 text-[#5E6D84]">
         {filtered
           ? "No expenses in this range. Add one or widen the dates."
           : "No expenses yet. Add your first one on the left."}
@@ -43,14 +45,16 @@ export default function LedgerByDay({
   }
 
   return (
-    <div className="space-y-9">
+    <div className="space-y-6">
       {days.map((d) => (
         <section key={d.date} aria-labelledby={`day-${d.date}`}>
           <h3
             id={`day-${d.date}`}
-            className="flex items-baseline justify-between border-b border-[#1C2A43] pb-2 text-base font-semibold"
+            className="flex items-baseline justify-between border-b border-[#D5DDD7] pb-2 text-base font-semibold"
           >
-            <span>{dayHeading(d.date, currentYear)}</span>
+            <span>
+              {d.date === todayIso ? "Today" : dayHeading(d.date, currentYear)}
+            </span>
             {d.items.length > 1 && (
               <span className="tabular-nums">{money(d.total)}</span>
             )}
@@ -59,10 +63,14 @@ export default function LedgerByDay({
             {d.items.map((e) => (
               <li
                 key={e.id}
-                className="grid grid-cols-[minmax(0,1fr)_11rem_9rem] gap-x-4 border-b border-[#D5DDD7] py-3"
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-b border-[#D5DDD7] py-3 last:border-b-0"
               >
-                <span>{e.description}</span>
-                <span className="text-[#5E6D84]">{e.category}</span>
+                <span className="min-w-0">
+                  <span className="block">{e.description}</span>
+                  <span className="mt-0.5 block text-sm text-[#5E6D84]">
+                    {e.category}
+                  </span>
+                </span>
                 <span className="text-right tabular-nums">
                   {money(e.amount)}
                 </span>

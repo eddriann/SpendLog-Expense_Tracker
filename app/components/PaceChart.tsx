@@ -21,6 +21,7 @@ type Variant = {
   font: number;
   tickEvery: number;
   className: string;
+  // Large-screen version only: tight axis, today marker, over-budget shading, empty message.
   enhanced?: boolean;
 };
 
@@ -33,9 +34,11 @@ const DESKTOP: Variant = {
   padB: 34,
   font: 12,
   tickEvery: 5,
+  // Shown from 640px up to 1023px. From 1024px the WIDE variant takes over.
   className: "hidden sm:block lg:hidden h-auto w-full",
 };
 
+// Shown from 1024px up, in the right-hand column of the two-column hero.
 const WIDE: Variant = {
   w: 640,
   h: 320,
@@ -61,10 +64,12 @@ const MOBILE: Variant = {
   className: "block sm:hidden h-auto w-full",
 };
 
+// Draw the spent line left to right once on load. Skipped for reduced motion.
 const CSS = `@keyframes pace-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 .pace-draw{stroke-dasharray:1;animation:pace-draw 700ms ease-out both}
 @media (prefers-reduced-motion:reduce){.pace-draw{animation:none}}`;
 
+/** Smallest "round" step so that four steps cover the top value with a little headroom. */
 function niceStep(maxVal: number): number {
   const target = (maxVal * 1.08) / 4;
   const pow = Math.pow(10, Math.floor(Math.log10(target)));
@@ -74,6 +79,10 @@ function niceStep(maxVal: number): number {
   return 10 * pow;
 }
 
+/**
+ * Axis for the wide chart: the smallest round step that covers the data (plus 8% headroom)
+ * in at most five intervals, so a ₱1,000 budget gets an axis to ₱1,250, not ₱2,000.
+ */
 function niceScale(
   top: number,
   maxIntervals = 5,
@@ -94,6 +103,7 @@ function niceScale(
   return { step, yMax: step * maxIntervals };
 }
 
+/** Axis label for the wide chart: ₱250, ₱1k, ₱1.25k (never rounds 1,250 up to 1.3k). */
 function tickLabel(n: number): string {
   if (n >= 1000) {
     const k = n / 1000;
@@ -155,6 +165,7 @@ function Chart({
   const xTicks: number[] = [1];
   for (let d = v.tickEvery; d <= daysInMonth; d += v.tickEvery) xTicks.push(d);
 
+  // Direct labels on the right edge instead of a legend; nudge apart if they collide.
   const rightLabels: { text: string; y: number; fill: string }[] = [];
   if (budget != null)
     rightLabels.push({ text: "budget", y: y(budget), fill: C.slate });
@@ -166,6 +177,7 @@ function Chart({
     if (rightLabels[i].y < minY) rightLabels[i].y = minY;
   }
 
+  // Wide chart only: shade the part of the month that is (or is projected to be) over budget.
   let shade: { points: string; color: string } | null = null;
   if (v.enhanced && budget != null && spent > 0) {
     const pts: [number, number][] = [];

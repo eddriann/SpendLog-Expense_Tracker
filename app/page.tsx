@@ -27,6 +27,7 @@ export default async function HomePage({
   }>;
 }) {
   const resolvedSearchParams = await searchParams;
+
   const one = (v: string | string[] | undefined) =>
     typeof v === "string" ? v : undefined;
   const rawStart = one(resolvedSearchParams?.start);
@@ -122,7 +123,6 @@ export default async function HomePage({
           budget={budgetDoc ? budgetDoc.amount : null}
           carriedFrom={carriedFrom}
         />
-        <ExportPanel />
         {/* Below 1024px these two sections stack. From 1024px: form on the left, ledger on the right. */}
         <div className="lg:mt-12 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-14">
           <section
@@ -149,16 +149,28 @@ export default async function HomePage({
                   {expenses.length === 1 ? "expense" : "expenses"}
                 </span>
               </h2>
+            </div>
+
+            {/* 1. Date filter: its own row. It reserves a line for its error, so nothing moves. */}
+            <div className="mt-5">
               <Suspense fallback={null}>
                 <DateFilter />
               </Suspense>
             </div>
 
-            <div className="mt-8">
-              <CategoryBars rows={categoryReport} />
+            {/* 2. Category summary: a dark panel (drawn by CategoryBars) on large screens. */}
+            <div className="mt-8 lg:mt-3">
+              <CategoryBars
+                rows={categoryReport}
+                filtered={Boolean(start || end)}
+              />
             </div>
 
+            {/* 3. Expense list: starts after a gap. */}
             <div className="mt-10">
+              <h3 className="mb-4 hidden text-base font-semibold lg:block">
+                Expenses by day
+              </h3>
               <div className="lg:hidden">
                 <ExpenseTable
                   expenses={expenses}
@@ -171,6 +183,7 @@ export default async function HomePage({
                   expenses={pageExpenses}
                   filtered={Boolean(start || end)}
                   currentYear={today.year}
+                  todayIso={today.iso}
                 />
                 {pageDays.length > 0 && (
                   <LedgerPager
@@ -188,7 +201,10 @@ export default async function HomePage({
           </section>
         </div>
 
-        <div className="hidden lg:block"></div>
+        {/* Export is a rare action, so it sits quietly at the bottom (1024px and up). */}
+        <div className="hidden lg:block">
+          <ExportPanel />
+        </div>
       </div>
     </main>
   );

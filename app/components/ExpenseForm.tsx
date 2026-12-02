@@ -34,10 +34,8 @@ export default function ExpenseForm() {
     return () => clearTimeout(t);
   }, [notice]);
 
-  // Submitted by hand instead of with <form action>: React 19 clears an action form after the
-  // action finishes, even when the action found an error. That wiped everything the person typed.
   const [pending, setPending] = useState(false);
-  // Length of the description as the server counts it, for the counter on large screens.
+
   const [descLength, setDescLength] = useState(0);
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,8 +48,6 @@ export default function ExpenseForm() {
     }
   }
 
-  // From 1024px the browser's built-in pop-up messages are switched off (noValidate below)
-  // so the message above the fields is the only one. Below that, nothing changes.
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -75,9 +71,7 @@ export default function ExpenseForm() {
 
   async function handleAction(formData: FormData) {
     setNotice(null);
-    // Same rules as the server, run first, top to bottom. Some phone browsers ignore `max` on
-    // date and number inputs, and from 1024px the browser's own pop-ups are turned off,
-    // so these checks are what show the message.
+
     const amountCheck = parseAmount(String(formData.get("amount") ?? ""));
     if (!amountCheck.ok) return fail("amount", amountCheck.error);
 
@@ -112,22 +106,36 @@ export default function ExpenseForm() {
   const categoryInvalid = error?.field === "category";
   const dateInvalid = error?.field === "date";
   const amountInvalid = error?.field === "amount";
-  const descriptionInvalid = error?.field === "description";
+  // Too long is flagged as soon as it happens, not only when the form is submitted.
+  const overLimit = descLength > MAX_DESCRIPTION;
+  const descriptionInvalid = error?.field === "description" || overLimit;
   const describedBy = (field: string) =>
-    error
-      ? `expense-${field}-error expense-error expense-error-top`
-      : undefined;
-  // From 1024px: the message for one field sits right above that field, under its label.
-  const fieldError = (field: "amount" | "description" | "category" | "date") =>
-    error?.field === field ? (
+    `expense-${field}-error` +
+    (error ? " expense-error expense-error-top" : "");
+  const messageFor = (
+    field: "amount" | "description" | "category" | "date",
+  ) => {
+    if (error?.field === field) return error.message;
+    if (field === "description" && overLimit) {
+      return `The description can't be longer than ${MAX_DESCRIPTION} characters.`;
+    }
+    return null;
+  };
+  // From 1024px: the message for a field sits right under that field.
+  const fieldError = (
+    field: "amount" | "description" | "category" | "date",
+  ) => {
+    const message = messageFor(field);
+    return message ? (
       <span
         id={`expense-${field}-error`}
         role="alert"
-        className="mb-1 hidden text-sm text-[#B3261E] lg:block"
+        className="mt-1 hidden text-sm text-[#B3261E] lg:block"
       >
-        {error.message}
+        {message}
       </span>
     ) : null;
+  };
   const today = todayInZone().iso;
 
   return (
@@ -152,7 +160,6 @@ export default function ExpenseForm() {
         <label htmlFor="expense-amount" className={LABEL}>
           Amount (₱)
         </label>
-        {fieldError("amount")}
         <input
           id="expense-amount"
           type="number"
@@ -172,6 +179,7 @@ export default function ExpenseForm() {
           }}
           className={`${INPUT} aria-invalid:border-[#B3261E] text-lg font-semibold tabular-nums`}
         />
+        {fieldError("amount")}
         <p
           id="expense-amount-hint"
           className="mt-1 hidden text-sm text-[#5E6D84] lg:block"
@@ -182,9 +190,8 @@ export default function ExpenseForm() {
 
       <div>
         <label htmlFor="expense-description" className={LABEL}>
-          Description
+          What for
         </label>
-        {fieldError("description")}
         {/* Below 1024px it behaves like the old one-line input; from 1024px it is a roomier box that wraps. */}
         <textarea
           id="expense-description"
@@ -213,6 +220,7 @@ export default function ExpenseForm() {
           }}
           className={`${INPUT} aria-invalid:border-[#B3261E] block resize-none overflow-hidden whitespace-pre lg:h-24 lg:overflow-auto lg:whitespace-pre-wrap`}
         />
+        {fieldError("description")}
         {descLength > MAX_DESCRIPTION - 40 && (
           <p
             className={`mt-1 hidden text-right text-sm tabular-nums lg:block ${
@@ -228,7 +236,6 @@ export default function ExpenseForm() {
         <label htmlFor="expense-category" className={LABEL}>
           Category
         </label>
-        {fieldError("category")}
         <select
           id="expense-category"
           name="category"
@@ -252,13 +259,13 @@ export default function ExpenseForm() {
             </option>
           ))}
         </select>
+        {fieldError("category")}
       </div>
 
       <div>
         <label htmlFor="expense-date" className={LABEL}>
           Date
         </label>
-        {fieldError("date")}
         <input
           id="expense-date"
           type="date"
@@ -273,6 +280,7 @@ export default function ExpenseForm() {
           }}
           className={`${INPUT} aria-invalid:border-[#B3261E]`}
         />
+        {fieldError("date")}
       </div>
 
       <button
