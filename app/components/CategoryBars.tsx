@@ -1,12 +1,19 @@
 import { money } from "../../lib/format";
+import { CATEGORIES } from "../../lib/categories";
 
 const PANEL = {
-  bg: "#1C2A43",
-  text: "#F5F7F3",
-  muted: "#9DADC2",
+  bg: "var(--color-ink)",
+  text: "var(--color-paper)",
+  muted: "#9DADC2", // 6.3:1 on the panel
   rule: "#33466A",
 };
+// One tone per category (in CATEGORIES order), so a category keeps its color
+// when another one overtakes it in the ranking.
 const TONES = ["#F5F7F3", "#CBD5E1", "#9DADC2", "#7C90AD", "#5F7599"];
+const toneFor = (category: string) => {
+  const i = (CATEGORIES as readonly string[]).indexOf(category);
+  return TONES[i < 0 ? TONES.length - 1 : Math.min(i, TONES.length - 1)];
+};
 
 type Row = { category: string; total: number };
 
@@ -91,7 +98,7 @@ export default function CategoryBars({
                 height: "100%",
                 minWidth: 3,
                 flex: `${Math.max(r.total, sum * 0.004)} 1 0px`,
-                backgroundColor: TONES[Math.min(i, TONES.length - 1)],
+                backgroundColor: toneFor(r.category),
                 borderTopLeftRadius: i === 0 ? 2 : 0,
                 borderBottomLeftRadius: i === 0 ? 2 : 0,
                 borderTopRightRadius: i === rows.length - 1 ? 2 : 0,
@@ -131,7 +138,7 @@ export default function CategoryBars({
                     height: 10,
                     flexShrink: 0,
                     borderRadius: 2,
-                    backgroundColor: TONES[Math.min(i, TONES.length - 1)],
+                    backgroundColor: toneFor(r.category),
                   }}
                 />
                 <span
@@ -187,10 +194,10 @@ export default function CategoryBars({
               </span>
               <span
                 aria-hidden="true"
-                className="block h-1.5 rounded-[2px] bg-[#D5DDD7]"
+                className="block h-1.5 rounded-[2px] bg-rule"
               >
                 <span
-                  className="block h-full rounded-[2px] bg-[#1C2A43]"
+                  className="block h-full rounded-[2px] bg-ink"
                   style={{ width: `${Math.max((r.total / max) * 100, 2)}%` }}
                 />
               </span>

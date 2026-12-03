@@ -25,10 +25,10 @@ export default function LedgerByDay({
 }: Props) {
   if (expenses.length === 0) {
     return (
-      <p className="border-t border-[#D5DDD7] py-8 text-[#5E6D84]">
+      <p className="border-t border-rule py-8 text-slate">
         {filtered
           ? "No expenses in this range. Add one or widen the dates."
-          : "No expenses yet. Add your first one on the left."}
+          : "No expenses yet. Add your first one with the form."}
       </p>
     );
   }
@@ -50,7 +50,7 @@ export default function LedgerByDay({
         <section key={d.date} aria-labelledby={`day-${d.date}`}>
           <h3
             id={`day-${d.date}`}
-            className="flex items-baseline justify-between border-b border-[#D5DDD7] pb-2 text-base font-semibold"
+            className="flex items-baseline justify-between border-b border-rule pb-2 text-base font-semibold"
           >
             <span>
               {d.date === todayIso ? "Today" : dayHeading(d.date, currentYear)}
@@ -63,11 +63,11 @@ export default function LedgerByDay({
             {d.items.map((e) => (
               <li
                 key={e.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-b border-[#D5DDD7] py-3 last:border-b-0"
+                className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 border-b border-rule py-3 last:border-b-0"
               >
                 <span className="min-w-0">
                   <span className="block">{e.description}</span>
-                  <span className="mt-0.5 block text-sm text-[#5E6D84]">
+                  <span className="mt-0.5 block text-sm text-slate">
                     {e.category}
                   </span>
                 </span>

@@ -15,9 +15,11 @@ import {
   parseAmount,
 } from "../../lib/validation";
 
-const INPUT =
-  "w-full rounded-[4px] border border-[#D5DDD7] bg-white px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]";
-const LABEL = "mb-1 block text-sm text-[#5E6D84]";
+// 16px below 1024px so iOS Safari doesn't zoom on focus; 44px tall touch targets.
+const FIELD_BASE =
+  "w-full rounded-[4px] border border-field bg-white px-3 py-2 min-h-11 lg:min-h-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const INPUT = `${FIELD_BASE} text-base lg:text-sm`;
+const LABEL = "mb-1 block text-sm text-slate";
 
 export default function ExpenseForm() {
   const formRef = useRef<HTMLFormElement>(null);
@@ -25,7 +27,12 @@ export default function ExpenseForm() {
     message: string;
     field?: "category" | "date" | "amount" | "description";
   } | null>(null);
-  // "Added ₱120.00 to Food & Dining." Shown from 1024px up only, and cleared after a few seconds.
+  // Every empty or invalid field gets its own message on submit.
+  type Field = "amount" | "description" | "category" | "date";
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<Field, string>>
+  >({});
+  // "Added ₱120.00 to Food & Dining." Cleared after a few seconds.
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,15 +55,6 @@ export default function ExpenseForm() {
     }
   }
 
-  const [desktop, setDesktop] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => setDesktop(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-
   const IDS = {
     amount: "expense-amount",
     description: "expense-description",
@@ -66,30 +64,44 @@ export default function ExpenseForm() {
 
   function fail(field: keyof typeof IDS, message: string) {
     setError({ message, field });
-    if (desktop) document.getElementById(IDS[field])?.focus();
+    document.getElementById(IDS[field])?.focus();
   }
 
   async function handleAction(formData: FormData) {
     setNotice(null);
 
+    const errs: Partial<Record<Field, string>> = {};
+
     const amountCheck = parseAmount(String(formData.get("amount") ?? ""));
-    if (!amountCheck.ok) return fail("amount", amountCheck.error);
+    if (!amountCheck.ok) errs.amount = amountCheck.error;
 
     const descError = checkDescription(
       cleanDescription(String(formData.get("description") ?? "")),
     );
-    if (descError) return fail("description", descError);
+    if (descError) errs.description = descError;
 
     if (!isCategory(String(formData.get("category") ?? ""))) {
-      return fail("category", "Pick a category from the list.");
+      errs.category = "Pick a category from the list.";
     }
 
     const dateError = checkDate(String(formData.get("date") ?? "").trim());
-    if (dateError) return fail("date", dateError);
+    if (dateError) errs.date = dateError;
+
+    const firstBad = (
+      ["amount", "description", "category", "date"] as Field[]
+    ).find((f) => errs[f]);
+    if (firstBad || !amountCheck.ok) {
+      setFieldErrors(errs);
+      setError(null);
+      if (firstBad) document.getElementById(IDS[firstBad])?.focus();
+      return;
+    }
+    setFieldErrors({});
 
     const result = await addExpense(formData);
     if (result.ok) {
       setError(null);
+      setFieldErrors({});
       setNotice(
         `Added ${money(amountCheck.value)} to ${String(formData.get("category") ?? "")}.`,
       );
@@ -97,31 +109,31 @@ export default function ExpenseForm() {
       setDescLength(0);
     } else {
       // Keep what the person typed so they only fix the one field.
+      setFieldErrors({});
       setError({ message: result.error, field: result.field });
-      if (desktop && result.field)
-        document.getElementById(IDS[result.field])?.focus();
+      if (result.field) document.getElementById(IDS[result.field])?.focus();
     }
   }
 
-  const categoryInvalid = error?.field === "category";
-  const dateInvalid = error?.field === "date";
-  const amountInvalid = error?.field === "amount";
+  const categoryInvalid = error?.field === "category" || !!fieldErrors.category;
+  const dateInvalid = error?.field === "date" || !!fieldErrors.date;
+  const amountInvalid = error?.field === "amount" || !!fieldErrors.amount;
   // Too long is flagged as soon as it happens, not only when the form is submitted.
   const overLimit = descLength > MAX_DESCRIPTION;
-  const descriptionInvalid = error?.field === "description" || overLimit;
-  const describedBy = (field: string) =>
-    `expense-${field}-error` +
-    (error ? " expense-error expense-error-top" : "");
+  const descriptionInvalid =
+    error?.field === "description" || !!fieldErrors.description || overLimit;
+  const describedBy = (field: string) => `expense-${field}-error`;
   const messageFor = (
     field: "amount" | "description" | "category" | "date",
   ) => {
+    if (fieldErrors[field]) return fieldErrors[field]!;
     if (error?.field === field) return error.message;
     if (field === "description" && overLimit) {
       return `The description can't be longer than ${MAX_DESCRIPTION} characters.`;
     }
     return null;
   };
-  // From 1024px: the message for a field sits right under that field.
+  // The message for a field sits right under that field, at every size.
   const fieldError = (
     field: "amount" | "description" | "category" | "date",
   ) => {
@@ -130,27 +142,31 @@ export default function ExpenseForm() {
       <span
         id={`expense-${field}-error`}
         role="alert"
-        className="mt-1 hidden text-sm text-[#B3261E] lg:block"
+        className="mt-1 block text-sm text-crimson"
       >
         {message}
       </span>
     ) : null;
   };
   const today = todayInZone().iso;
-
+  const MinPlaceholder = "Minimum ₱" + MIN_AMOUNT;
   return (
     <form
       ref={formRef}
       onSubmit={onSubmit}
-      noValidate={desktop}
+      noValidate
       className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[8rem_1fr_11rem_9.5rem_auto] lg:grid-cols-1"
     >
-      {/* From 1024px the error sits above all the fields. Below that it stays under the button. */}
+      <p className="col-span-2 text-sm text-slate sm:col-span-5 lg:col-span-1">
+        All fields are required.
+      </p>
+
+      {/* A problem that belongs to no single field (for example, the save failed). */}
       {error && !error.field && (
         <p
           id="expense-error-top"
           role="alert"
-          className="hidden border-l-2 border-[#B3261E] pl-3 text-sm text-[#B3261E] lg:col-span-1 lg:block"
+          className="col-span-2 border border-crimson px-3 py-2 text-sm text-crimson sm:col-span-5 lg:col-span-1"
         >
           {error.message}
         </p>
@@ -168,7 +184,7 @@ export default function ExpenseForm() {
           min={MIN_AMOUNT}
           max={MAX_AMOUNT}
           inputMode="decimal"
-          placeholder={MIN_AMOUNT.toFixed(2)}
+          placeholder={MinPlaceholder}
           required
           aria-invalid={amountInvalid ? true : undefined}
           aria-describedby={
@@ -177,22 +193,16 @@ export default function ExpenseForm() {
           onChange={() => {
             if (amountInvalid) setError(null);
           }}
-          className={`${INPUT} aria-invalid:border-[#B3261E] text-lg font-semibold tabular-nums`}
+          className={`${FIELD_BASE} aria-invalid:border-crimson text-lg font-semibold tabular-nums placeholder:text-sm placeholder:font-normal`}
         />
         {fieldError("amount")}
-        <p
-          id="expense-amount-hint"
-          className="mt-1 hidden text-sm text-[#5E6D84] lg:block"
-        >
-          Minimum {moneyWhole(MIN_AMOUNT)}
-        </p>
       </div>
 
-      <div>
+      <div className="col-span-2 sm:col-span-1">
         <label htmlFor="expense-description" className={LABEL}>
           What for
         </label>
-        {/* Below 1024px it behaves like the old one-line input; from 1024px it is a roomier box that wraps. */}
+        {/* Full width on phones and wrapping at every size; it grows with the text where the browser supports it. */}
         <textarea
           id="expense-description"
           name="description"
@@ -218,13 +228,13 @@ export default function ExpenseForm() {
               formRef.current?.requestSubmit();
             }
           }}
-          className={`${INPUT} aria-invalid:border-[#B3261E] block resize-none overflow-hidden whitespace-pre lg:h-24 lg:overflow-auto lg:whitespace-pre-wrap`}
+          className={`${INPUT} aria-invalid:border-crimson block max-h-32 resize-none overflow-y-auto whitespace-pre-wrap [field-sizing:content] lg:h-24`}
         />
         {fieldError("description")}
         {descLength > MAX_DESCRIPTION - 40 && (
           <p
-            className={`mt-1 hidden text-right text-sm tabular-nums lg:block ${
-              descLength > MAX_DESCRIPTION ? "text-[#B3261E]" : "text-[#5E6D84]"
+            className={`mt-1 text-right text-sm tabular-nums ${
+              descLength > MAX_DESCRIPTION ? "text-crimson" : "text-slate"
             }`}
           >
             {descLength} / {MAX_DESCRIPTION}
@@ -248,7 +258,7 @@ export default function ExpenseForm() {
           onChange={() => {
             if (categoryInvalid) setError(null);
           }}
-          className={`${INPUT} aria-invalid:border-[#B3261E]`}
+          className={`${INPUT} aria-invalid:border-crimson`}
         >
           <option value="" disabled>
             Choose one
@@ -278,7 +288,7 @@ export default function ExpenseForm() {
           onChange={() => {
             if (dateInvalid) setError(null);
           }}
-          className={`${INPUT} aria-invalid:border-[#B3261E]`}
+          className={`${INPUT} aria-invalid:border-crimson`}
         />
         {fieldError("date")}
       </div>
@@ -286,25 +296,15 @@ export default function ExpenseForm() {
       <button
         type="submit"
         disabled={pending}
-        className="disabled:opacity-60 col-span-2 rounded-[4px] bg-[#1C2A43] px-4 py-2 text-sm font-semibold text-[#F5F7F3] hover:bg-[#2B3B5C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43] sm:col-span-1 lg:col-span-1"
+        className="disabled:opacity-60 col-span-2 min-h-11 rounded-[4px] bg-ink px-4 py-2 text-base font-semibold lg:min-h-0 lg:text-sm text-paper hover:bg-ink-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink sm:col-span-1 lg:col-span-1"
       >
         Add expense
       </button>
 
-      {error && (
-        <p
-          id="expense-error"
-          role="alert"
-          className="col-span-2 text-sm text-[#B3261E] sm:col-span-5 lg:hidden"
-        >
-          {error.message}
-        </p>
-      )}
-
       {notice && (
         <p
           role="status"
-          className="hidden text-sm text-[#1C2A43] lg:col-span-1 lg:block"
+          className="col-span-2 text-sm text-ink sm:col-span-5 lg:col-span-1"
         >
           {notice}
         </p>

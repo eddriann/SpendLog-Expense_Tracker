@@ -1,9 +1,10 @@
-// Palette used by SVG drawing code. Tailwind classes elsewhere use the same hex values.
+// Palette used by SVG drawing code. Values come from the @theme tokens in app/globals.css,
+// so there is one source of truth.
 export const C = {
-  paper: "#F5F7F3", // page background
-  rule: "#D5DDD7", // row rules and chart gridlines
-  ink: "#1C2A43", // text, spent line, buttons
-  slate: "#5E6D84", // secondary text, budget line
-  amber: "#B07A00", // projected to go over (graphics only, not text)
-  crimson: "#B3261E", // already over budget
+  paper: "var(--color-paper)", // page background
+  rule: "var(--color-rule)", // row rules and chart gridlines
+  ink: "var(--color-ink)", // text, spent line, buttons
+  slate: "var(--color-slate)", // secondary text, budget line
+  amber: "var(--color-amber)", // projected to go over (graphics only, not text)
+  crimson: "var(--color-crimson)", // already over budget
 } as const;

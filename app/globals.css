@@ -1,25 +1,28 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme static {
+  --color-paper: #f5f7f3; /* page background */
+  --color-rule: #d5ddd7; /* row rules and chart gridlines (decorative only) */
+  --color-field: #7f8b84; /* form-control borders: 3.3:1 on paper, 3.5:1 on white */
+  --color-ink: #1c2a43; /* text, spent line, buttons */
+  --color-ink-hover: #2b3b5c;
+  --color-slate: #5e6d84; /* secondary text, budget line */
+  --color-faint: #9aa6b8; /* disabled controls */
+  --color-amber: #b07a00; /* projected to go over (graphics only, not text) */
+  --color-crimson: #b3261e; /* already over budget, errors */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
+  accent-color: var(--color-ink);
 }
 
 body {
-  padding: 1rem;
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-paper);
 }

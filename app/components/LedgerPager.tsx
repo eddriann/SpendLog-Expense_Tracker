@@ -32,9 +32,9 @@ export default function LedgerPager({
   };
 
   const BTN =
-    "inline-flex min-w-[7rem] items-center justify-center rounded-[4px] border-2 px-5 py-2 text-base font-semibold";
-  const LINK = `${BTN} border-[#1C2A43] text-[#1C2A43] hover:bg-[#1C2A43] hover:text-[#F5F7F3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]`;
-  const OFF = `${BTN} border-[#D5DDD7] text-[#9AA6B8]`;
+    "inline-flex min-h-11 min-w-[6rem] items-center justify-center rounded-[4px] border-2 px-4 py-2 text-base font-semibold sm:min-w-[7rem] sm:px-5";
+  const LINK = `${BTN} border-ink text-ink hover:bg-ink hover:text-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`;
+  const OFF = `${BTN} border-rule text-faint`;
 
   const range =
     firstDate === lastDate
@@ -44,7 +44,7 @@ export default function LedgerPager({
   return (
     <nav
       aria-label="Expenses pages"
-      className="mt-8 flex items-center justify-between gap-4 border-t border-[#D5DDD7] pt-6"
+      className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-rule pt-6"
     >
       {page > 1 ? (
         <Link href={href(page - 1)} className={LINK}>
@@ -56,11 +56,14 @@ export default function LedgerPager({
         </span>
       )}
 
-      <p className="text-center" aria-live="polite">
+      <p
+        className="order-first w-full text-center sm:order-none sm:w-auto"
+        aria-live="polite"
+      >
         <span className="block text-lg font-bold">
           Page {page} of {pageCount}
         </span>
-        <span className="block text-sm text-[#5E6D84]">{range}</span>
+        <span className="block text-sm text-slate">{range}</span>
       </p>
 
       {page < pageCount ? (

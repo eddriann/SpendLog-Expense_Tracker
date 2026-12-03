@@ -26,13 +26,15 @@ type Variant = {
 };
 
 const DESKTOP: Variant = {
+  // The viewBox is scaled to the container, so the font is chosen to stay >= 11px
+  // on screen at the narrowest width this variant is shown (640px: scale ~0.69).
   w: 860,
   h: 300,
-  padL: 56,
-  padR: 84,
-  padT: 16,
-  padB: 34,
-  font: 12,
+  padL: 68,
+  padR: 100,
+  padT: 18,
+  padB: 40,
+  font: 16,
   tickEvery: 5,
   // Shown from 640px up to 1023px. From 1024px the WIDE variant takes over.
   className: "hidden sm:block lg:hidden h-auto w-full",
@@ -40,28 +42,30 @@ const DESKTOP: Variant = {
 
 // Shown from 1024px up, in the right-hand column of the two-column hero.
 const WIDE: Variant = {
+  // At 1024px the chart column is ~540px wide (scale ~0.84), so 14px stays >= 11px.
   w: 640,
   h: 320,
-  padL: 58,
-  padR: 80,
-  padT: 26,
-  padB: 34,
-  font: 12,
+  padL: 64,
+  padR: 92,
+  padT: 28,
+  padB: 38,
+  font: 14,
   tickEvery: 5,
   className: "hidden lg:block h-auto w-full",
   enhanced: true,
 };
 
 const MOBILE: Variant = {
-  w: 380,
-  h: 220,
-  padL: 46,
-  padR: 64,
+  // 288px wide at 320px screens (scale ~0.96). Capped at 330px so labels never balloon on big phones.
+  w: 300,
+  h: 200,
+  padL: 54,
+  padR: 76,
   padT: 14,
-  padB: 30,
-  font: 11,
+  padB: 36,
+  font: 13,
   tickEvery: 10,
-  className: "block sm:hidden h-auto w-full",
+  className: "block sm:hidden h-auto w-full max-w-[330px]",
 };
 
 // Draw the spent line left to right once on load. Skipped for reduced motion.

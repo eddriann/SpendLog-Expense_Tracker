@@ -5,8 +5,8 @@ import { todayInZone } from "../../lib/format";
 import { isRealDate } from "../../lib/validation";
 
 const FIELD =
-  "rounded-[4px] border border-[#D5DDD7] bg-white px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]";
-const LABEL = "mb-1 block text-sm text-[#5E6D84]";
+  "rounded-[4px] border border-field bg-white px-3 py-1.5 min-h-11 text-base lg:min-h-0 lg:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const LABEL = "mb-1 block text-sm text-slate";
 
 type Period = "day" | "month";
 type Format = "csv" | "xlsx";
@@ -75,7 +75,7 @@ export default function ExportPanel() {
   return (
     <section
       aria-labelledby="export-heading"
-      className="mt-14 border-t border-[#D5DDD7] pt-6"
+      className="mt-14 border-t border-rule pt-6"
     >
       <h2 id="export-heading" className="text-base font-semibold">
         Export
@@ -154,7 +154,7 @@ export default function ExportPanel() {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-[4px] bg-[#1C2A43] px-4 py-1.5 text-sm font-semibold text-[#F5F7F3] hover:bg-[#2B3B5C] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]"
+          className="rounded-[4px] min-h-11 bg-ink px-4 py-1.5 text-base font-semibold lg:min-h-0 lg:text-sm text-paper hover:bg-ink-hover disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           {busy ? "Preparing…" : "Download"}
         </button>
@@ -163,7 +163,7 @@ export default function ExportPanel() {
       {message && (
         <p
           role={message.bad ? "alert" : "status"}
-          className={`mt-3 text-sm ${message.bad ? "text-[#B3261E]" : "text-[#1C2A43]"}`}
+          className={`mt-3 text-sm ${message.bad ? "text-crimson" : "text-ink"}`}
         >
           {message.text}
         </p>

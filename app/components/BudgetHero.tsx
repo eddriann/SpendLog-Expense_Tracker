@@ -31,7 +31,7 @@ export default function BudgetHero({
   return (
     <section aria-labelledby="month-heading">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <h1 id="month-heading" className="text-xl font-semibold text-[#5E6D84]">
+        <h1 id="month-heading" className="text-xl font-semibold text-slate">
           {monthLabel(month)}
         </h1>
 
@@ -41,7 +41,7 @@ export default function BudgetHero({
           <div>
             <label
               htmlFor="budget-amount"
-              className="mb-1 block text-sm text-[#5E6D84]"
+              className="mb-1 block text-sm text-slate"
             >
               Monthly budget (₱)
             </label>
@@ -55,12 +55,12 @@ export default function BudgetHero({
               required
               defaultValue={budget ?? ""}
               placeholder="0.00"
-              className="w-36 rounded-[4px] border border-[#D5DDD7] bg-white px-3 py-2 text-sm tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]"
+              className="min-h-11 w-36 rounded-[4px] border border-field bg-white px-3 py-2 text-base tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             />
           </div>
           <button
             type="submit"
-            className="rounded-[4px] bg-[#1C2A43] px-4 py-2 text-sm font-semibold text-[#F5F7F3] hover:bg-[#2B3B5C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]"
+            className="rounded-[4px] min-h-11 bg-ink px-4 py-2 text-base font-semibold text-paper hover:bg-ink-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             Save budget
           </button>
@@ -75,7 +75,7 @@ export default function BudgetHero({
       </div>
 
       {carriedFrom && (
-        <p className="mt-2 text-right text-sm text-[#5E6D84]">
+        <p className="mt-2 text-right text-sm text-slate">
           Carried over from {monthLabel(carriedFrom)}. Saving sets a budget for{" "}
           {monthLabel(month)}.
         </p>
@@ -84,7 +84,7 @@ export default function BudgetHero({
       <div className="lg:mt-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-14">
         <div>
           <h2
-            className="mt-10 max-w-[24ch] text-[clamp(2rem,5.5vw,3rem)] font-bold leading-[1.08] tracking-[-0.01em] text-[#1C2A43] lg:mt-0"
+            className="mt-10 max-w-[24ch] text-[clamp(2rem,5.5vw,3rem)] font-bold leading-[1.08] tracking-[-0.01em] text-ink lg:mt-0"
             style={{
               fontVariationSettings: '"wdth" 72',
               textWrap: "balance",
@@ -93,7 +93,7 @@ export default function BudgetHero({
             {pace.headline}
           </h2>
 
-          <p className="mt-4 flex max-w-[62ch] items-start gap-3 text-base leading-relaxed text-[#1C2A43]">
+          <p className="mt-4 flex max-w-[62ch] items-start gap-3 text-base leading-relaxed text-ink">
             <span
               aria-hidden="true"
               className="mt-[0.5em] inline-block h-2.5 w-2.5 shrink-0 rounded-full"
@@ -103,7 +103,7 @@ export default function BudgetHero({
           </p>
 
           {/* From 1024px: today's spending in one plain line, lined up with the sentence above. */}
-          <p className="mt-3 hidden pl-[1.375rem] text-base text-[#5E6D84] lg:block">
+          <p className="mt-3 hidden pl-[1.375rem] text-base text-slate lg:block">
             {today > 0
               ? `You've spent ${money(today)} today.`
               : "You haven't spent anything today."}

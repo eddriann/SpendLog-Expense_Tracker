@@ -4,7 +4,7 @@ import { useState } from "react";
 import { setBudget } from "../actions";
 
 const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 type Props = {
   month: string; // YYYY-MM
@@ -40,11 +40,11 @@ export default function BudgetEditor({ month, budget, mode }: Props) {
             inputMode="decimal"
             required
             placeholder="₱0.00"
-            className={`w-full rounded-[4px] border border-[#D5DDD7] bg-white px-3 py-2 text-2xl font-semibold tabular-nums ${FOCUS}`}
+            className={`w-full rounded-[4px] border border-field bg-white px-3 py-2 text-2xl font-semibold tabular-nums ${FOCUS}`}
           />
           <button
             type="submit"
-            className={`shrink-0 rounded-[4px] bg-[#1C2A43] px-4 text-sm font-semibold text-[#F5F7F3] hover:bg-[#2B3B5C] ${FOCUS}`}
+            className={`shrink-0 rounded-[4px] bg-ink px-4 text-sm font-semibold text-paper hover:bg-ink-hover ${FOCUS}`}
           >
             Save budget
           </button>
@@ -60,7 +60,7 @@ export default function BudgetEditor({ month, budget, mode }: Props) {
         aria-expanded={open}
         aria-controls="budget-edit-form"
         onClick={() => setOpen((o) => !o)}
-        className={`text-sm font-semibold text-[#1C2A43] underline underline-offset-4 ${FOCUS}`}
+        className={`py-1 text-sm font-semibold text-ink underline underline-offset-4 ${FOCUS}`}
       >
         {open ? "Close" : "Edit budget"}
       </button>
@@ -75,7 +75,7 @@ export default function BudgetEditor({ month, budget, mode }: Props) {
           <div>
             <label
               htmlFor="budget-edit-amount"
-              className="mb-1 block text-sm text-[#5E6D84]"
+              className="mb-1 block text-sm text-slate"
             >
               Monthly budget (₱)
             </label>
@@ -90,12 +90,12 @@ export default function BudgetEditor({ month, budget, mode }: Props) {
               autoFocus
               defaultValue={budget ?? ""}
               placeholder="0.00"
-              className={`w-36 rounded-[4px] border border-[#D5DDD7] bg-white px-3 py-2 text-sm tabular-nums ${FOCUS}`}
+              className={`w-36 rounded-[4px] border border-field bg-white px-3 py-2 text-sm tabular-nums ${FOCUS}`}
             />
           </div>
           <button
             type="submit"
-            className={`rounded-[4px] bg-[#1C2A43] px-4 py-2 text-sm font-semibold text-[#F5F7F3] hover:bg-[#2B3B5C] ${FOCUS}`}
+            className={`rounded-[4px] bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-ink-hover ${FOCUS}`}
           >
             Save budget
           </button>

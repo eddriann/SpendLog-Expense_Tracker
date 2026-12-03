@@ -6,8 +6,8 @@ import { useState } from "react";
 import { checkRange } from "../../lib/validation";
 
 const INPUT =
-  "rounded-[4px] border border-[#D5DDD7] bg-white px-3 py-1.5 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]";
-const LABEL = "mb-1 block text-sm text-[#5E6D84]";
+  "rounded-[4px] border border-field bg-white px-3 py-1.5 min-h-11 text-base lg:min-h-0 lg:text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const LABEL = "mb-1 block text-sm text-slate";
 
 export default function DateFilter() {
   const router = useRouter();
@@ -61,7 +61,7 @@ export default function DateFilter() {
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "filter-error" : undefined}
-            className={`${INPUT} aria-invalid:border-[#B3261E]`}
+            className={`${INPUT} aria-invalid:border-crimson`}
           />
         </div>
 
@@ -79,20 +79,20 @@ export default function DateFilter() {
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "filter-error" : undefined}
-            className={`${INPUT} aria-invalid:border-[#B3261E]`}
+            className={`${INPUT} aria-invalid:border-crimson`}
           />
         </div>
 
         <button
           type="submit"
-          className="rounded-[4px] bg-[#1C2A43] px-4 py-1.5 text-sm font-semibold text-[#F5F7F3] hover:bg-[#2B3B5C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]"
+          className="rounded-[4px] min-h-11 bg-ink px-4 py-1.5 text-base font-semibold lg:min-h-0 lg:text-sm text-paper hover:bg-ink-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           Apply
         </button>
         <button
           type="button"
           onClick={handleReset}
-          className="px-1 py-1.5 text-sm font-semibold text-[#1C2A43] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1C2A43]"
+          className="min-h-11 px-2 py-1.5 text-base font-semibold text-ink underline lg:min-h-0 lg:text-sm underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           Clear
         </button>
@@ -101,7 +101,7 @@ export default function DateFilter() {
       <p
         id="filter-error"
         role={error ? "alert" : undefined}
-        className="mt-2 min-h-5 text-sm text-[#B3261E]"
+        className="mt-2 min-h-5 text-sm text-crimson"
       >
         {error}
       </p>
