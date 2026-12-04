@@ -200,7 +200,7 @@ export default function ExpenseForm() {
 
       <div className="col-span-2 sm:col-span-1">
         <label htmlFor="expense-description" className={LABEL}>
-          What for
+          Description 
         </label>
         {/* Full width on phones and wrapping at every size; it grows with the text where the browser supports it. */}
         <textarea
